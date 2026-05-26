@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1440">
+<title>BrightSolar — Solar estimate</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --navy:#1b1763; --orange:#ff9133; --green:#17a659;
+  --blue-line:#87b8f2; --sky:#ddedff; --bg:#f8f9fb;
+  --border:#e2e8ef; --dark:#22252a; --gray:#666b73;
+  --dim:#9aa3b0; --white:#fff;
+}
+
+html,body{
+  font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;
+  min-width:1440px; background:#fff; color:var(--dark);
+}
+
+/* ── SCREENS ───────────────────────────────────────────────────── */
+.screen{display:none;width:1440px;min-height:900px;position:relative;overflow:hidden;}
+.screen.active{display:block;}
+
+/* ── NAV ────────────────────────────────────────────────────────── */
+.nav{
+  position:absolute;top:0;left:0;right:0;height:72px;
+  background:var(--white);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:center;z-index:10;
+}
+.nav .logo{font-size:20px;font-weight:600;color:var(--navy);}
+.nav .back{
+  position:absolute;left:80px;font-size:14px;font-weight:500;
+  color:var(--gray);cursor:pointer;text-decoration:none;
+}
+.nav .logo-left{left:80px;position:absolute;font-size:20px;font-weight:700;color:var(--navy);}
+
+/* ── PROGRESS ───────────────────────────────────────────────────── */
+.progress{position:absolute;top:72px;left:0;right:0;height:4px;background:var(--sky);}
+.progress-fill{height:4px;background:var(--orange);transition:width .3s;}
+
+/* ── QUESTION BODY ───────────────────────────────────────────────── */
+.q-body{padding-top:180px;text-align:center;}
+.q-h1{font-size:36px;font-weight:700;color:var(--navy);line-height:1.2;}
+.q-sub{font-size:18px;color:var(--gray);margin-top:16px;}
+
+/* ── INPUT ────────────────────────────────────────────────────────── */
+.input-group{
+  display:flex;flex-direction:column;align-items:center;
+  margin:36px auto 20px;width:480px;
+}
+.input-label{font-size:14px;font-weight:500;color:var(--dark);margin-bottom:8px;align-self:flex-start;}
+.input-field{
+  width:100%;height:52px;border:1.5px solid var(--border);border-radius:8px;
+  font:16px 'Inter',sans-serif;padding:0 16px;color:var(--dark);outline:none;
+}
+.input-field:focus{border-color:var(--navy);}
+::placeholder{color:#d0d5de;}
+
+/* Bill field: always-visible $ prefix and /mo suffix */
+.bill-wrap{
+  width:100%;height:52px;border:1.5px solid var(--border);border-radius:8px;
+  display:flex;align-items:center;padding:0 16px;gap:2px;background:#fff;
+}
+.bill-wrap:focus-within{border-color:var(--navy);}
+.bill-affix{font:16px 'Inter',sans-serif;color:var(--dark);flex-shrink:0;user-select:none;}
+.bill-num{
+  flex:1;border:none;outline:none;min-width:0;
+  font:16px 'Inter',sans-serif;color:var(--dark);background:transparent;
+}
+
+/* ── BUTTONS ─────────────────────────────────────────────────────── */
+.btn{
+  display:flex;align-items:center;justify-content:center;
+  height:52px;border-radius:8px;border:none;font:600 16px 'Inter',sans-serif;
+  cursor:pointer;
+}
+.btn-primary{background:var(--navy);color:#fff;width:480px;display:block;margin:0 auto;}
+.btn-primary:hover{background:#150e56;}
+.btn-wide{width:536px;display:block;margin:0 auto;}
+
+/* ── ROOF CARDS ──────────────────────────────────────────────────── */
+.roof-grid{
+  display:grid;grid-template-columns:260px 260px;gap:16px;
+  width:536px;margin:48px auto 28px;
+}
+.roof-card{
+  height:80px;background:#f8f9fa;border:1.5px solid var(--border);
+  border-radius:8px;padding:14px 20px;cursor:pointer;text-align:left;
+  transition:border-color .15s,background .15s;
+}
+.roof-card:hover{border-color:#aac0e0;}
+.roof-card.selected{background:var(--sky);border-color:var(--navy);}
+.roof-card .rc-title{font-size:15px;font-weight:600;color:var(--dark);}
+.roof-card .rc-sub{font-size:13px;color:var(--gray);margin-top:4px;}
+
+/* ── INTRO SCREEN ────────────────────────────────────────────────── */
+.intro-left{
+  position:absolute;top:72px;left:0;width:760px;bottom:0;
+  background:var(--sky);padding:78px 40px 60px 120px;
+}
+.intro-col{display:flex;flex-direction:column;gap:16px;width:559px;}
+.intro-h1{font-size:44px;font-weight:700;color:var(--navy);line-height:1.15;padding:10px 0;margin:0;}
+.intro-sub{font-size:20px;color:#404766;line-height:1.5;padding:10px 0;margin:0;}
+.intro-cta{
+  align-self:flex-start;background:var(--navy);color:#fff;border:none;border-radius:8px;
+  padding:16px 32px;font:600 18px 'Inter',sans-serif;cursor:pointer;
+}
+.intro-cta:hover{background:#150e56;}
+.social-proof{margin-top:32px;display:flex;flex-direction:column;gap:16px;}
+.social-proof p{font-size:20px;color:var(--gray);}
+
+.intro-right{
+  position:absolute;top:72px;left:760px;right:0;bottom:0;
+  padding:78px 60px;
+}
+.hiw-title{font-size:22px;font-weight:600;color:var(--dark);margin-bottom:32px;}
+.step{display:flex;gap:16px;margin-bottom:16px;}
+.step-num{
+  width:36px;height:36px;background:var(--navy);border-radius:50%;
+  color:#fff;font-size:16px;font-weight:700;display:flex;align-items:center;
+  justify-content:center;flex-shrink:0;
+}
+.step-connector{width:2px;height:44px;background:#ccd9ed;margin:0 0 0 17px;}
+.step-content h3{font-size:17px;font-weight:600;color:var(--dark);margin-bottom:6px;}
+.step-content p{font-size:16px;color:var(--dark);max-width:400px;line-height:1.5;}
+
+/* ── ESTIMATE SCREEN ─────────────────────────────────────────────── */
+.est-bg{background:var(--bg);}
+.est-heading{
+  text-align:center;font-size:36px;font-weight:700;color:var(--navy);
+  padding-top:96px;margin-bottom:24px;
+}
+
+/* System card */
+.sys-card{
+  background:#fff;border:1px solid #e2e7f0;border-radius:12px;
+  padding:12px 15px;width:980px;margin:0 auto 16px;
+}
+.sys-label{font-size:16px;font-weight:600;color:var(--navy);margin-bottom:8px;}
+.sys-div{height:1px;background:#e2e7f0;margin:8px 0;}
+.sys-row{display:flex;gap:32px;}
+.sys-item label{font:600 14px 'Inter',sans-serif;color:#595959;display:block;margin-bottom:4px;}
+.sys-item span{font-size:14px;color:#595959;}
+
+/* Main estimate card */
+.est-card{
+  background:#fff;border:1px solid #e2e7f0;border-radius:12px;
+  width:980px;height:316px;margin:0 auto;overflow:hidden;display:flex;
+}
+
+/* Cost panel (left) */
+.cost-panel{width:489px;flex-shrink:0;padding:11px 16px;position:relative;}
+.cost-panel-lbl{font-size:16px;font-weight:700;color:var(--navy);letter-spacing:.6px;margin-bottom:6px;}
+.cost-amount{font-size:34px;font-weight:700;color:var(--dark);line-height:1;}
+.cost-sub{font-size:12px;color:#595959;margin:6px 0;}
+.cost-div{height:1px;background:#e2e7f0;margin:8px 0;}
+.cost-bullets{list-style:none;margin-top:4px;}
+.cost-bullets li{
+  font-size:12px;color:#595959;padding:3px 0 3px 14px;
+  position:relative;
+}
+.cost-bullets li::before{
+  content:'';position:absolute;left:0;top:8px;
+  width:5px;height:5px;background:#17a659;border-radius:2px;
+}
+
+/* Toggle */
+.pay-toggle{
+  position:absolute;top:42px;left:187px;
+  background:#f1f2f5;border:.943px solid #e2e7f0;
+  border-radius:18.859px;height:33.947px;width:203.681px;
+  display:flex;align-items:center;cursor:pointer;user-select:none;overflow:hidden;
+}
+.toggle-pill{
+  position:absolute;top:-1px;height:35px;width:68px;
+  background:var(--navy);border-radius:17px;transition:left .2s ease;
+}
+.toggle-opt{
+  flex:1;text-align:center;font-size:12.3px;color:#595959;
+  position:relative;z-index:1;padding:0 2px;
+}
+.toggle-opt.active{color:#fff;font-weight:600;}
+
+/* Divider between panels */
+.panel-div{width:1px;background:#e2e7f0;flex-shrink:0;}
+
+/* Savings panel (right) */
+.sav-panel{flex:1;background:var(--sky);padding:11px 0 11px 22px;position:relative;}
+.sav-lbl{font-size:16px;font-weight:600;color:var(--navy);margin-bottom:4px;}
+.sav-amount{font-size:34px;font-weight:700;color:var(--green);line-height:1;}
+.sav-period{font-size:12px;color:#595959;margin:4px 0 6px;}
+.sav-div{height:1px;background:#c7d6ed;margin-right:16px;}
+.sav-total{font-size:26px;font-weight:700;color:var(--green);margin:8px 0 2px;}
+.sav-total-lbl{font-size:12px;color:#595959;margin-bottom:6px;}
+.chart-wrap{margin-top:2px;padding-right:8px;}
+.chart-legend{display:flex;gap:16px;margin-top:3px;}
+.leg-item{font-size:10px;font-weight:700;}
+.leg-solar{color:var(--orange);}
+.leg-nosolar{color:var(--blue-line);}
+
+/* CTA row */
+.est-cta-row{display:flex;justify-content:center;margin-top:48px;}
+.est-cta{
+  width:580px;height:52px;background:var(--navy);color:#fff;border:none;
+  border-radius:8px;font:600 16px 'Inter',sans-serif;cursor:pointer;
+}
+.est-cta:hover{background:#150e56;}
+
+/* ── ACCOUNT SCREEN ──────────────────────────────────────────────── */
+.acct-heading{
+  font-size:36px;font-weight:700;color:var(--navy);line-height:1.2;
+  max-width:580px;margin:0 auto 12px;text-align:center;
+}
+.acct-sub{font-size:14px;color:#595959;text-align:center;margin-bottom:36px;}
+.acct-form{width:380px;margin:0 auto;}
+.name-row{display:flex;gap:16px;margin-bottom:0;}
+.form-field{margin-bottom:16px;flex:1;}
+.form-field label{
+  display:block;font-size:13px;color:#1a1a1a;margin-bottom:5px;
+}
+.form-field label .req{color:#bf1a1a;}
+.form-field input{
+  width:100%;height:38px;border:1px solid #b8b8b8;border-radius:6px;
+  font:14px 'Inter',sans-serif;padding:0 12px;outline:none;
+}
+.form-field input:focus{border-color:var(--navy);}
+.privacy-txt{font-size:11px;color:#737373;line-height:1.5;margin-bottom:16px;}
+.acct-cta{
+  width:100%;height:50px;background:var(--navy);border:none;border-radius:8px;
+  font:600 14px 'Inter',sans-serif;color:#fff;cursor:pointer;
+}
+.acct-cta:hover{background:#150e56;}
+</style>
+</head>
+<body>
+
+<!-- ════════════════════════════════════════════════════════════════
+     SCREEN 0 — INTRO
+════════════════════════════════════════════════════════════════ -->
+<div class="screen active" id="s0">
+  <div class="nav" style="justify-content:flex-start;padding-left:80px;">
+    <span class="logo">BrightSolar</span>
+  </div>
+  <div class="intro-left">
+    <div class="intro-col">
+      <h1 class="intro-h1">See if solar is right for you</h1>
+      <p class="intro-sub">Get an estimate for installing solar and find out how much lower your electric bill could be.</p>
+      <button class="intro-cta" onclick="goTo('s1')">Get an estimate</button>
+    </div>
+    <div class="social-proof">
+      <p>🔒 No email required until you choose to connect with installers</p>
+      <p>⭐ 4.9/5 installer rating</p>
+      <p>🏠 1 million homeowners helped</p>
+    </div>
+  </div>
+  <div class="intro-right">
+    <h2 class="hiw-title">How it works</h2>
+    <div class="step">
+      <div class="step-num">1</div>
+      <div class="step-content">
+        <h3>Answer a few questions</h3>
+        <p>We'll calculate an estimate of your cost and savings.</p>
+      </div>
+    </div>
+    <div class="step-connector"></div>
+    <div class="step">
+      <div class="step-num">2</div>
+      <div class="step-content">
+        <h3>See your estimate</h3>
+        <p>We'll also look for rebates to save you money.</p>
+      </div>
+    </div>
+    <div class="step-connector"></div>
+    <div class="step">
+      <div class="step-num">3</div>
+      <div class="step-content">
+        <h3>Get quotes from installers</h3>
+        <p>Ready to move forward? We'll connect you with local installers who can give you detailed quotes for your home.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════════
+     SCREEN 1 — ZIP CODE
+════════════════════════════════════════════════════════════════ -->
+<div class="screen" id="s1">
+  <div class="nav">
+    <span class="logo">BrightSolar</span>
+  </div>
+  <div class="progress"><div class="progress-fill" style="width:33%"></div></div>
+  <div class="q-body">
+    <h1 class="q-h1">Where are you installing solar?</h1>
+    <p class="q-sub">We'll look at the average cost in your area and search for available rebates.</p>
+    <div class="input-group">
+      <p class="input-label">ZIP code</p>
+      <input class="input-field" id="zip-input" type="text" placeholder="10001"
+             maxlength="5" inputmode="numeric"
+             onkeydown="if(event.key==='Enter')onZipContinue()">
+    </div>
+    <button class="btn btn-primary" onclick="onZipContinue()">Continue</button>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════════
+     SCREEN 2 — ELECTRIC BILL
+════════════════════════════════════════════════════════════════ -->
+<div class="screen" id="s2">
+  <div class="nav">
+    <span class="back" onclick="goTo('s1')">← Back</span>
+    <span class="logo">BrightSolar</span>
+  </div>
+  <div class="progress"><div class="progress-fill" style="width:66%"></div></div>
+  <div class="q-body">
+    <h1 class="q-h1">What's your monthly electric bill?</h1>
+    <p class="q-sub">This helps us estimate how much you could save with solar.</p>
+    <div class="input-group">
+      <p class="input-label">Average monthly bill</p>
+      <div class="bill-wrap">
+        <span class="bill-affix">$</span>
+        <input class="bill-num" id="bill-num" type="text" inputmode="numeric" placeholder="150"
+               onkeydown="if(event.key==='Enter')onBillContinue()">
+        <span class="bill-affix">/mo</span>
+      </div>
+    </div>
+    <button class="btn btn-primary" onclick="onBillContinue()">Continue</button>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════════
+     SCREEN 3 — ROOF AGE
+════════════════════════════════════════════════════════════════ -->
+<div class="screen" id="s3">
+  <div class="nav">
+    <span class="back" onclick="goTo('s2')">← Back</span>
+    <span class="logo">BrightSolar</span>
+  </div>
+  <div class="progress"><div class="progress-fill" style="width:100%"></div></div>
+  <div class="q-body" style="padding-top:160px;">
+    <h1 class="q-h1">How old is your roof?</h1>
+    <p class="q-sub" style="max-width:560px;margin:16px auto 0;line-height:1.5;">
+      If your roof needs replacing, it can be cheaper to do it as part of a solar installation than separately.
+    </p>
+    <div class="roof-grid">
+      <div class="roof-card" data-roof="under5" onclick="selectRoof(this)">
+        <div class="rc-title">Less than 5 years</div>
+        <div class="rc-sub">In great shape</div>
+      </div>
+      <div class="roof-card" data-roof="5to15" onclick="selectRoof(this)">
+        <div class="rc-title">5–15 years</div>
+        <div class="rc-sub">Still good</div>
+      </div>
+      <div class="roof-card" data-roof="15to25" onclick="selectRoof(this)">
+        <div class="rc-title">15–25 years</div>
+        <div class="rc-sub">May need attention</div>
+      </div>
+      <div class="roof-card" data-roof="over25" onclick="selectRoof(this)">
+        <div class="rc-title">25+ years</div>
+        <div class="rc-sub">Consider replacing</div>
+      </div>
+    </div>
+    <button class="btn btn-primary btn-wide" onclick="onRoofContinue()">Continue</button>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════════
+     SCREEN 4 — YOUR SOLAR ESTIMATE
+════════════════════════════════════════════════════════════════ -->
+<div class="screen est-bg" id="s4">
+  <div class="nav" style="justify-content:flex-start;padding-left:80px;">
+    <span class="logo-left">BrightSolar</span>
+  </div>
+
+  <h1 class="est-heading">Your solar estimate</h1>
+
+  <!-- System details -->
+  <div class="sys-card">
+    <div class="sys-label">System details</div>
+    <div class="sys-div"></div>
+    <div class="sys-row">
+      <div class="sys-item">
+        <label>System size</label>
+        <span id="sys-size">—</span>
+      </div>
+      <div class="sys-item">
+        <label>Number of panels</label>
+        <span id="sys-panels">—</span>
+      </div>
+      <div class="sys-item">
+        <label>Electricity covered by solar</label>
+        <span id="sys-coverage">94%</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main estimate card -->
+  <div class="est-card">
+
+    <!-- LEFT: Cost panel -->
+    <div class="cost-panel">
+      <div class="cost-panel-lbl">Solar panel cost</div>
+      <div class="cost-amount" id="cost-amount">—</div>
+      <div class="cost-sub"   id="cost-sub">—</div>
+      <div class="cost-div"></div>
+      <ul class="cost-bullets" id="cost-bullets"></ul>
+
+      <!-- Lease / Cash / Loan toggle -->
+      <div class="pay-toggle">
+        <div class="toggle-pill" id="toggle-pill" style="left:136px;"></div>
+        <div class="toggle-opt" data-type="lease" onclick="setPayType('lease')">Lease</div>
+        <div class="toggle-opt" data-type="cash"  onclick="setPayType('cash')">Cash</div>
+        <div class="toggle-opt active" data-type="loan" onclick="setPayType('loan')">Loan</div>
+      </div>
+    </div>
+
+    <div class="panel-div"></div>
+
+    <!-- RIGHT: Savings panel -->
+    <div class="sav-panel">
+      <div class="sav-lbl">Electric bill savings</div>
+      <div class="sav-amount" id="sav-yr1">—</div>
+      <div class="sav-period">Estimated savings in year 1</div>
+      <div class="sav-div"></div>
+      <div class="sav-total"     id="sav-total">—</div>
+      <div class="sav-total-lbl">Estimated 25-year total bill savings</div>
+      <div class="sav-div"></div>
+      <div class="chart-wrap" id="chart-container"></div>
+      <div class="chart-legend">
+        <span class="leg-item leg-solar">— With solar</span>
+        <span class="leg-item leg-nosolar">— Without solar</span>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- CTA -->
+  <div class="est-cta-row">
+    <button class="est-cta" onclick="goTo('s5')">Get quotes from local installers</button>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════════
+     SCREEN 5 — CREATE ACCOUNT
+════════════════════════════════════════════════════════════════ -->
+<div class="screen" id="s5">
+  <div class="nav">
+    <span class="logo">BrightSolar</span>
+  </div>
+  <div style="padding-top:120px;">
+    <h1 class="acct-heading">Create an account to view your personalized quotes</h1>
+    <p class="acct-sub">Compare quotes from local, vetted installers. No commitment or cost.</p>
+    <div class="acct-form">
+      <div class="name-row">
+        <div class="form-field">
+          <label>First name <span class="req">*</span></label>
+          <input type="text">
+        </div>
+        <div class="form-field">
+          <label>Last name <span class="req">*</span></label>
+          <input type="text">
+        </div>
+      </div>
+      <div class="form-field">
+        <label>Email <span class="req">*</span></label>
+        <input type="email">
+      </div>
+      <div class="form-field">
+        <label>Phone</label>
+        <input type="tel">
+      </div>
+      <p class="privacy-txt">
+        By providing your phone number, you give EnergySage permission to call you or send
+        SMS messages about your account, including by automated means. You can withdraw
+        consent at any time.
+      </p>
+      <button class="acct-cta">Get your quotes from local installers</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── STATE ──────────────────────────────────────────────────────────────
+let bill    = 300;
+let payType = 'loan';
+let D       = {};
+
+// ── NAVIGATION ──────────────────────────────────────────────────────────
+function goTo(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+// ── INPUT HANDLERS ──────────────────────────────────────────────────────
+function onZipContinue() {
+  goTo('s2');
+}
+
+function onBillContinue() {
+  const raw = document.getElementById('bill-num').value.replace(/[^0-9.]/g, '');
+  const n   = parseFloat(raw);
+  if (n && n > 0) bill = n;
+  goTo('s3');
+}
+
+function selectRoof(el) {
+  document.querySelectorAll('.roof-card').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+}
+
+function onRoofContinue() {
+  D       = calc(bill);
+  payType = 'loan';
+  buildEstimate();
+  goTo('s4');
+}
+
+// ── CALCULATIONS ──────────────────────────────────────────────────────
+function calc(b) {
+  const kW      = parseFloat((b * 0.01958).toFixed(1));
+  const panels  = Math.round(b * 0.08125);
+  const savYr1  = Math.round(b * 0.6396);
+  const bill25  = Math.round(b * Math.pow(1.03, 25));
+  const total25 = Math.round(savYr1 * 12 * (Math.pow(1.03, 25) - 1) / 0.03);
+
+  const loan    = Math.round(b * 0.3875);
+  const lease   = Math.round(b * 0.3604);
+  const sysCost = Math.round(kW * 3000);
+  const cashNet = sysCost;  // no tax credit
+  const payback = parseFloat((cashNet / (savYr1 * 12)).toFixed(1));
+  const withSolarStart = Math.max(30, Math.round(b - 150));
+  return { kW, panels, savYr1, bill25, total25, loan, lease,
+           sysCost, cashNet, payback, withSolarStart };
+}
+
+function fmt$(n)  { return '$' + Math.round(n).toLocaleString(); }
+function fmtMo(n) { return '$' + Math.round(n).toLocaleString() + '/mo'; }
+
+// ── TOGGLE ────────────────────────────────────────────────────────────
+const PILL_LEFT = { lease: 0, cash: 68, loan: 136 };
+
+const CONTENT = {
+  loan: {
+    amount:  d => fmtMo(d.loan),
+    sub:     _  => '25-year loan, estimated 4.9% APR',
+    bullets: _  => ['No down payment','Own the system','Build home equity','Save with federal tax credit'],
+  },
+  lease: {
+    amount:  d => fmtMo(d.lease),
+    sub:     _  => '25-year lease · Maintenance included',
+    bullets: _  => ['No down payment','Predictable monthly expense','Maintenance included','25-year term'],
+  },
+  cash: {
+    amount:  d => fmt$(d.cashNet),
+    sub:     d  => `${fmt$(d.sysCost)} system cost`,
+    bullets: _  => ['Own the system outright','Maximum lifetime savings','No monthly payments','Build home equity'],
+  },
+};
+
+function setPayType(type) {
+  payType = type;
+  document.querySelectorAll('.toggle-opt').forEach(o =>
+    o.classList.toggle('active', o.dataset.type === type)
+  );
+  document.getElementById('toggle-pill').style.left = PILL_LEFT[type] + 'px';
+  updateCostPanel();
+}
+
+function updateCostPanel() {
+  const c = CONTENT[payType];
+  document.getElementById('cost-amount').textContent = c.amount(D);
+  document.getElementById('cost-sub').textContent    = c.sub(D);
+  document.getElementById('cost-bullets').innerHTML  =
+    c.bullets(D).map(b => `<li>${b}</li>`).join('');
+}
+
+function buildEstimate() {
+  const d = D;
+  document.getElementById('sys-size').textContent   = d.kW + ' kW';
+  document.getElementById('sys-panels').textContent = String(d.panels);
+  document.getElementById('sav-yr1').textContent     = fmtMo(d.savYr1);
+  document.getElementById('sav-total').textContent   = fmt$(d.total25);
+
+  // Reset toggle to loan
+  document.getElementById('toggle-pill').style.left = PILL_LEFT['loan'] + 'px';
+  document.querySelectorAll('.toggle-opt').forEach(o =>
+    o.classList.toggle('active', o.dataset.type === 'loan')
+  );
+  updateCostPanel();
+  renderChart();
+}
+
+// ── CHART ─────────────────────────────────────────────────────────────
+function renderChart() {
+  const b  = bill;
+  const ws = D.withSolarStart;                         // "with solar" start ($150 less)
+  const ns = b;                                         // "without solar" start
+  const nsEnd = b * Math.pow(1.03, 25);                // 3% annual increase
+  const wsEnd = ws * Math.pow(1.003, 25);              // ~0.3%/yr minimal increase
+
+  // Chart dimensions (SVG viewBox units)
+  const W = 420, H = 72;    // plot area
+  const PL = 40, PB = 14;   // y-label & x-label padding
+  const VW = W + PL, VH = H + PB;
+
+  // Y range with 15% headroom above the no-solar peak
+  const maxY = Math.ceil(nsEnd * 1.15 / 50) * 50;
+  function yp(v) { return H - Math.max(0, Math.min(H, (v / maxY) * H)); }
+
+  // Paths
+  const nsPath  = `M ${PL} ${yp(ns).toFixed(2)} C ${PL+W*.38} ${yp(ns).toFixed(2)} ${PL+W*.62} ${yp(nsEnd).toFixed(2)} ${PL+W} ${yp(nsEnd).toFixed(2)}`;
+  const wsPath  = `M ${PL} ${yp(ws).toFixed(2)} C ${PL+W*.4} ${yp(ws).toFixed(2)} ${PL+W*.6} ${yp(wsEnd).toFixed(2)} ${PL+W} ${yp(wsEnd).toFixed(2)}`;
+  const nsArea  = `${nsPath} L ${PL+W} ${H} L ${PL} ${H} Z`;
+
+  // Y-axis ticks — deduplicate if values are too close
+  const rawTicks = [
+    { v: ws,   label: fmt$(ws) },
+    { v: ns,   label: fmt$(ns) },
+    { v: nsEnd, label: fmt$(Math.round(nsEnd/50)*50) },
+  ];
+  const ticks = rawTicks.filter((t, i, arr) =>
+    i === 0 || Math.abs(yp(t.v) - yp(arr[i-1].v)) > 10
+  );
+
+  const yLabels = ticks.map(t =>
+    `<text x="${PL-3}" y="${(yp(t.v)+3.5).toFixed(1)}"
+      text-anchor="end" font-family="Inter,sans-serif"
+      font-size="8.5" fill="#9aa3b0">${t.label}</text>`
+  ).join('');
+
+  const gridLines = ticks.map(t =>
+    `<line x1="${PL}" y1="${yp(t.v).toFixed(2)}"
+           x2="${PL+W}" y2="${yp(t.v).toFixed(2)}"
+           stroke="#d4e4f4" stroke-width="0.5" stroke-dasharray="3 2"/>`
+  ).join('');
+
+  // X-axis — 6 labels: 2026, 2031, 2036, 2041, 2046, 2051
+  const years = [2026,2031,2036,2041,2046,2051];
+  const xLabels = years.map((yr, i) => {
+    const x = PL + (i / 5) * W;
+    return `<text x="${x.toFixed(1)}" y="${(H + 11.5).toFixed(1)}"
+      text-anchor="middle" font-family="Inter,sans-serif"
+      font-size="8.5" fill="#9aa3b0">${yr}</text>`;
+  }).join('');
+
+  document.getElementById('chart-container').innerHTML = `
+    <svg viewBox="0 0 ${VW} ${VH}" width="${VW}" height="${VH}"
+         style="display:block;overflow:visible;">
+      ${gridLines}
+      <path d="${nsArea}" fill="#87b8f2" fill-opacity="0.12"/>
+      <path d="${nsPath}" fill="none" stroke="#87b8f2" stroke-width="1.6" stroke-linecap="round"/>
+      <path d="${wsPath}" fill="none" stroke="#ff9133" stroke-width="1.6" stroke-linecap="round"/>
+      ${yLabels}
+      ${xLabels}
+    </svg>`;
+}
+</script>
+</body>
+</html>
